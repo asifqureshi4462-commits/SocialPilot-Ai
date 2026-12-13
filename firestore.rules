@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampsOnCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsOnUpdate(data, oldData) {
+      return data.createdAt == oldData.createdAt &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             (!('brandName' in data) || (data.brandName is string && data.brandName.size() <= 80)) &&
+             data.themeMode in ['SYSTEM', 'DARK', 'LIGHT'] &&
+             data.plan in ['FREE', 'PRO', 'ENTERPRISE'] &&
+             data.defaultReplyTone is string && data.defaultReplyTone.size() >= 1 && data.defaultReplyTone.size() <= 40 &&
+             data.autoReplyLimitPerHour is int && data.autoReplyLimitPerHour >= 0 && data.autoReplyLimitPerHour <= 100 &&
+             (!('backendBaseUrl' in data) || (data.backendBaseUrl is string && data.backendBaseUrl.size() <= 300));
+    }
+
+    function isValidConnectedAccount(data) {
+      return data.platform in ['YOUTUBE', 'INSTAGRAM', 'FACEBOOK'] &&
+             data.accountHandle is string && data.accountHandle.size() >= 1 && data.accountHandle.size() <= 100 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.externalAccountId is string && data.externalAccountId.size() >= 1 && data.externalAccountId.size() <= 128 &&
+             data.status in ['CONFIGURED', 'REAUTH_REQUIRED', 'PENDING_APP_REVIEW', 'DISCONNECTED', 'ERROR'] &&
+             data.grantedScopes is list && data.grantedScopes.size() <= 20 &&
+             (data.grantedScopes.size() == 0 || data.grantedScopes[0] is string) &&
+             data.apiAccessLevel is string && data.apiAccessLevel.size() >= 1 && data.apiAccessLevel.size() <= 80 &&
+             data.followersCount is int && data.followersCount >= 0 &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 300));
+    }
+
+    function isValidSocialPost(data) {
+      return data.title is string && data.title.size() <= 150 &&
+             data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 5000 &&
+             data.hashtags is list && data.hashtags.size() <= 30 &&
+             (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+             data.platform in ['YOUTUBE', 'INSTAGRAM', 'FACEBOOK'] &&
+             data.contentType in ['YOUTUBE_VIDEO', 'YOUTUBE_SHORT', 'INSTAGRAM_POST', 'INSTAGRAM_REEL', 'FACEBOOK_POST', 'FACEBOOK_VIDEO'] &&
+             (!('targetAccountId' in data) || (data.targetAccountId is string && data.targetAccountId.size() <= 128)) &&
+             (!('mediaUri' in data) || (data.mediaUri is string && data.mediaUri.size() <= 500)) &&
+             data.mediaType in ['NONE', 'IMAGE', 'VIDEO'] &&
+             data.status in ['DRAFT', 'PENDING_APPROVAL', 'SCHEDULED', 'QUEUED_BACKEND', 'PUBLISHED', 'FAILED'] &&
+             data.scheduledForEpochMs is int && data.scheduledForEpochMs >= 0 &&
+             (!('failureReason' in data) || (data.failureReason is string && data.failureReason.size() <= 500)) &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0;
+    }
+
+    function isValidPlatformComment(data) {
+      return data.platform in ['YOUTUBE', 'INSTAGRAM', 'FACEBOOK'] &&
+             data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 100 &&
+             data.postTitle is string && data.postTitle.size() >= 1 && data.postTitle.size() <= 150 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+             data.commentText is string && data.commentText.size() >= 1 && data.commentText.size() <= 2000 &&
+             data.replyStatus in ['UNREAD', 'NEEDS_APPROVAL', 'AI_SUGGESTED', 'REPLIED', 'FAILED'] &&
+             (!('suggestedReply' in data) || (data.suggestedReply is string && data.suggestedReply.size() <= 2000)) &&
+             (!('approvedReply' in data) || (data.approvedReply is string && data.approvedReply.size() <= 2000)) &&
+             data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 40;
+    }
+
+    function isValidAutomationRule(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.triggerType in ['NEW_COMMENT', 'SCHEDULED_TIME', 'PUBLISH_FAILURE', 'ACCOUNT_EXPIRED', 'NEW_ACTIVITY'] &&
+             data.actionType in ['GENERATE_AI_REPLY', 'REQUEST_APPROVAL', 'PUBLISH_SUPPORTED_POST', 'SEND_NOTIFICATION', 'UPDATE_DASHBOARD'] &&
+             data.platformFilter in ['ALL', 'YOUTUBE', 'INSTAGRAM', 'FACEBOOK'] &&
+             data.replyTone is string && data.replyTone.size() >= 1 && data.replyTone.size() <= 40 &&
+             data.maxActionsPerHour is int && data.maxActionsPerHour >= 1 && data.maxActionsPerHour <= 100 &&
+             data.enabled is bool &&
+             (!('lastTriggeredNote' in data) || (data.lastTriggeredNote is string && data.lastTriggeredNote.size() <= 300)) &&
+             data.executionCount is int && data.executionCount >= 0;
+    }
+
+    function isValidTeamMember(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.role in ['OWNER', 'ADMIN', 'EDITOR', 'APPROVER', 'VIEWER'] &&
+             data.inviteStatus in ['ACTIVE', 'INVITED', 'REVOKED'] &&
+             data.canPublish is bool &&
+             data.canApprove is bool;
+    }
+
+    function isValidAppNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.category in ['PUBLISH_SUCCESS', 'PUBLISH_FAILED', 'NEW_COMMENT', 'AUTH_EXPIRED', 'AUTOMATION_ERROR', 'SCHEDULE_REMINDER'] &&
+             data.readFlag is bool;
+    }
+
+    function isValidAuditLogEntry(data) {
+      return data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 500 &&
+             data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.severity in ['INFO', 'WARNING', 'ERROR'];
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().plan == 'FREE' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'themeMode', 'plan', 'defaultReplyTone', 'autoReplyLimitPerHour', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'brandName', 'themeMode', 'plan', 'defaultReplyTone', 'autoReplyLimitPerHour', 'backendBaseUrl', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsOnCreate(incoming()) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().plan == existing().plan &&
+                       isValidTimestampsOnUpdate(incoming(), existing()) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'brandName', 'themeMode', 'defaultReplyTone', 'autoReplyLimitPerHour', 'backendBaseUrl', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /connectedAccounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(accountId) &&
+                         incoming().keys().hasAll(['platform', 'accountHandle', 'displayName', 'externalAccountId', 'status', 'grantedScopes', 'apiAccessLevel', 'followersCount', 'viewsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['platform', 'accountHandle', 'displayName', 'externalAccountId', 'status', 'grantedScopes', 'apiAccessLevel', 'followersCount', 'viewsCount', 'lastError', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidConnectedAccount(incoming());
+        allow update: if isOwner(userId) && isValidId(accountId) &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidConnectedAccount(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['accountHandle', 'displayName', 'status', 'grantedScopes', 'apiAccessLevel', 'followersCount', 'viewsCount', 'lastError', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      match /posts/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(postId) &&
+                         incoming().keys().hasAll(['title', 'caption', 'hashtags', 'platform', 'contentType', 'mediaType', 'status', 'scheduledForEpochMs', 'viewsCount', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'caption', 'hashtags', 'platform', 'contentType', 'targetAccountId', 'mediaUri', 'mediaType', 'status', 'scheduledForEpochMs', 'failureReason', 'viewsCount', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidSocialPost(incoming());
+        allow update: if isOwner(userId) && isValidId(postId) &&
+                         existing().status != 'PUBLISHED' &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidSocialPost(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'hashtags', 'platform', 'contentType', 'targetAccountId', 'mediaUri', 'mediaType', 'status', 'scheduledForEpochMs', 'failureReason', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+
+      match /comments/{commentId} {
+        allow get: if isOwner(userId) && isValidId(commentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(commentId) &&
+                         incoming().keys().hasAll(['platform', 'accountName', 'postTitle', 'authorName', 'commentText', 'replyStatus', 'tone', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['platform', 'accountName', 'postTitle', 'authorName', 'commentText', 'replyStatus', 'suggestedReply', 'approvedReply', 'tone', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidPlatformComment(incoming());
+        allow update: if isOwner(userId) && isValidId(commentId) &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidPlatformComment(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['replyStatus', 'suggestedReply', 'approvedReply', 'tone', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(commentId);
+      }
+
+      match /automationRules/{ruleId} {
+        allow get: if isOwner(userId) && isValidId(ruleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(ruleId) &&
+                         incoming().keys().hasAll(['name', 'triggerType', 'actionType', 'platformFilter', 'replyTone', 'maxActionsPerHour', 'enabled', 'executionCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'triggerType', 'actionType', 'platformFilter', 'replyTone', 'maxActionsPerHour', 'enabled', 'lastTriggeredNote', 'executionCount', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidAutomationRule(incoming());
+        allow update: if isOwner(userId) && isValidId(ruleId) &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidAutomationRule(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'actionType', 'platformFilter', 'replyTone', 'maxActionsPerHour', 'enabled', 'lastTriggeredNote', 'executionCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(ruleId);
+      }
+
+      match /teamMembers/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memberId) &&
+                         incoming().keys().hasAll(['name', 'email', 'role', 'inviteStatus', 'canPublish', 'canApprove', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'email', 'role', 'inviteStatus', 'canPublish', 'canApprove', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidTeamMember(incoming());
+        allow update: if isOwner(userId) && isValidId(memberId) &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'inviteStatus', 'canPublish', 'canApprove', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+                         incoming().keys().hasAll(['title', 'message', 'category', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'message', 'category', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidAppNotification(incoming());
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         isValidAppNotification(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['action', 'detail', 'actorUid', 'severity', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['action', 'detail', 'actorUid', 'severity', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidAuditLogEntry(incoming());
+        allow update, delete: if false;
+      }
+    }
+  }
+}

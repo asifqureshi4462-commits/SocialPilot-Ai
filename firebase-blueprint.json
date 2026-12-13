@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SocialPilot AI user profile and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "brandName": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "DARK", "LIGHT"] },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] },
+        "defaultReplyTone": { "type": "string" },
+        "autoReplyLimitPerHour": { "type": "integer" },
+        "backendBaseUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "themeMode", "plan", "defaultReplyTone", "autoReplyLimitPerHour", "createdAt", "updatedAt"]
+    },
+    "ConnectedAccount": {
+      "title": "ConnectedAccount",
+      "description": "Metadata for an authorized YouTube, Instagram, or Facebook account (no OAuth tokens stored client-side).",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "enum": ["YOUTUBE", "INSTAGRAM", "FACEBOOK"] },
+        "accountHandle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "externalAccountId": { "type": "string" },
+        "status": { "type": "string", "enum": ["CONFIGURED", "REAUTH_REQUIRED", "PENDING_APP_REVIEW", "DISCONNECTED", "ERROR"] },
+        "grantedScopes": { "type": "array" },
+        "apiAccessLevel": { "type": "string" },
+        "followersCount": { "type": "integer" },
+        "viewsCount": { "type": "integer" },
+        "lastError": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "accountHandle", "displayName", "externalAccountId", "status", "grantedScopes", "apiAccessLevel", "followersCount", "viewsCount", "createdAt", "updatedAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Social content draft, scheduled post, or publishing job across YouTube, Instagram, and Facebook.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "array" },
+        "platform": { "type": "string", "enum": ["YOUTUBE", "INSTAGRAM", "FACEBOOK"] },
+        "contentType": { "type": "string", "enum": ["YOUTUBE_VIDEO", "YOUTUBE_SHORT", "INSTAGRAM_POST", "INSTAGRAM_REEL", "FACEBOOK_POST", "FACEBOOK_VIDEO"] },
+        "targetAccountId": { "type": "string" },
+        "mediaUri": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["NONE", "IMAGE", "VIDEO"] },
+        "status": { "type": "string", "enum": ["DRAFT", "PENDING_APPROVAL", "SCHEDULED", "QUEUED_BACKEND", "PUBLISHED", "FAILED"] },
+        "scheduledForEpochMs": { "type": "integer" },
+        "failureReason": { "type": "string" },
+        "viewsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "caption", "hashtags", "platform", "contentType", "mediaType", "status", "scheduledForEpochMs", "viewsCount", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "PlatformComment": {
+      "title": "PlatformComment",
+      "description": "Social platform comment record with AI reply drafting and approval state.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "enum": ["YOUTUBE", "INSTAGRAM", "FACEBOOK"] },
+        "accountName": { "type": "string" },
+        "postTitle": { "type": "string" },
+        "authorName": { "type": "string" },
+        "commentText": { "type": "string" },
+        "replyStatus": { "type": "string", "enum": ["UNREAD", "NEEDS_APPROVAL", "AI_SUGGESTED", "REPLIED", "FAILED"] },
+        "suggestedReply": { "type": "string" },
+        "approvedReply": { "type": "string" },
+        "tone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "accountName", "postTitle", "authorName", "commentText", "replyStatus", "tone", "createdAt", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Configurable workflow automation rule with rate limits and execution tracking.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "triggerType": { "type": "string", "enum": ["NEW_COMMENT", "SCHEDULED_TIME", "PUBLISH_FAILURE", "ACCOUNT_EXPIRED", "NEW_ACTIVITY"] },
+        "actionType": { "type": "string", "enum": ["GENERATE_AI_REPLY", "REQUEST_APPROVAL", "PUBLISH_SUPPORTED_POST", "SEND_NOTIFICATION", "UPDATE_DASHBOARD"] },
+        "platformFilter": { "type": "string", "enum": ["ALL", "YOUTUBE", "INSTAGRAM", "FACEBOOK"] },
+        "replyTone": { "type": "string" },
+        "maxActionsPerHour": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "lastTriggeredNote": { "type": "string" },
+        "executionCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "triggerType", "actionType", "platformFilter", "replyTone", "maxActionsPerHour", "enabled", "executionCount", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Workspace collaborator with role-based permissions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "EDITOR", "APPROVER", "VIEWER"] },
+        "inviteStatus": { "type": "string", "enum": ["ACTIVE", "INVITED", "REVOKED"] },
+        "canPublish": { "type": "boolean" },
+        "canApprove": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role", "inviteStatus", "canPublish", "canApprove", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Publishing, comment, authorization, and automation alert notifications.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["PUBLISH_SUCCESS", "PUBLISH_FAILED", "NEW_COMMENT", "AUTH_EXPIRED", "AUTOMATION_ERROR", "SCHEDULE_REMINDER"] },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "category", "readFlag", "createdAt", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable security and workspace activity audit entry.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "detail": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "ERROR"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "detail", "actorUid", "severity", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile and preferences"
+    },
+    "/users/{userId}/connectedAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/ConnectedAccount" },
+      "description": "Authorized social platform account metadata"
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Content drafts, scheduled posts, and publishing records"
+    },
+    "/users/{userId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PlatformComment" },
+      "description": "Unified inbox comments and AI reply suggestions"
+    },
+    "/users/{userId}/automationRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Automation workflows and quota controls"
+    },
+    "/users/{userId}/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Team collaboration members and RBAC roles"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User notifications and alerts"
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable workspace audit trail"
+    }
+  }
+}

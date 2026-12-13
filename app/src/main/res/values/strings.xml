@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">SocialPilot AI</string>
+    <string name="brand_company">AI Content Studio</string>
+    <string name="brand_tagline">Unified Command Center for YouTube, Instagram &amp; Facebook</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="api_notice_banner">Official Platform APIs Only • No simulated publishing</string>
+</resources>
